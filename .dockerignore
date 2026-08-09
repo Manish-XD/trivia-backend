@@ -1,0 +1,10 @@
+# Keep the Docker build context small and clean.
+.git
+.gitignore
+*.md
+docs
+trivia-backend
+*.out
+.DS_Store
+.vscode
+.idea

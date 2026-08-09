@@ -28,7 +28,24 @@ type Redis struct {
 // connection with a PING. It returns an error if Redis is unreachable so the
 // caller can fail fast with a clear message.
 func New(addr string) (*Redis, error) {
-	client := redis.NewClient(&redis.Options{Addr: addr})
+	return connect(&redis.Options{Addr: addr})
+}
+
+// NewFromURL connects using a full Redis connection URL, e.g.
+// "redis://:password@host:6379/0" or "rediss://..." for TLS. Managed providers
+// (like Render's Key Value) hand you a URL like this. It parses the URL into
+// connection options — including any password and TLS — then connects.
+func NewFromURL(url string) (*Redis, error) {
+	opt, err := redis.ParseURL(url)
+	if err != nil {
+		return nil, err
+	}
+	return connect(opt)
+}
+
+// connect builds a client from the given options and verifies it with a PING.
+func connect(opt *redis.Options) (*Redis, error) {
+	client := redis.NewClient(opt)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

@@ -1,0 +1,40 @@
+# render.yaml — a Render "Blueprint" that describes the whole backend stack:
+# one web service (our Go server, built from the Dockerfile) plus one free
+# Key Value (Redis) instance, with the web service's REDIS_URL wired to it.
+#
+# To deploy: push this repo to GitHub, then in the Render dashboard choose
+# "New +" -> "Blueprint" and point it at this repo. Render reads this file and
+# creates both services.
+#
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # ---- the Go backend (Docker runtime) --------------------------------------
+  - name: trivia-backend
+    type: web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      # Allow the deployed frontend's origin to call us. Change this to YOUR
+      # frontend URL if it differs.
+      - key: CORS_ORIGINS
+        value: https://trivia-frontend-theta.vercel.app
+      # Wire the Redis connection URL from the Key Value service below.
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: trivia-keyvalue
+          property: connectionString
+
+  # ---- the free Redis (Key Value) instance ----------------------------------
+  - name: trivia-keyvalue
+    type: keyvalue
+    plan: free
+    # Empty list = only Render's own internal network can connect (our web
+    # service reaches it privately). No public internet access, which is what
+    # we want. Render requires this field to be present.
+    ipAllowList: []
+    # In-memory only on the free plan; game state is ephemeral anyway.
+    maxmemoryPolicy: allkeys-lru

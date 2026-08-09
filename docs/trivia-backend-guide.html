@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Trivia Backend — How It Works</title>
+    <style>
+      :root {
+        --ink: #1a1c22;
+        --muted: #5b6270;
+        --brand: #3b5bdb;
+        --brand2: #6741d9;
+        --code-bg: #f4f5f8;
+        --border: #e2e5ec;
+        --good: #2b8a5b;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body {
+        font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        line-height: 1.55;
+        font-size: 12.5px;
+        margin: 0;
+      }
+      .page { padding: 0 6px; }
+      h1, h2, h3 { line-height: 1.2; }
+      h1 { font-size: 30px; margin: 0 0 4px; }
+      h2 {
+        font-size: 19px;
+        margin: 26px 0 8px;
+        padding-bottom: 5px;
+        border-bottom: 2px solid var(--border);
+        color: var(--brand);
+        page-break-after: avoid;
+      }
+      h3 { font-size: 15px; margin: 16px 0 4px; color: var(--brand2); page-break-after: avoid; }
+      p { margin: 6px 0; }
+      code {
+        font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow: auto;
+        font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        page-break-inside: avoid;
+      }
+      pre code { background: none; padding: 0; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0;
+        font-size: 11.5px;
+        page-break-inside: avoid;
+      }
+      th, td {
+        border: 1px solid var(--border);
+        padding: 6px 9px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th { background: var(--code-bg); }
+      .muted { color: var(--muted); }
+      .tag {
+        display: inline-block;
+        background: var(--brand);
+        color: white;
+        border-radius: 5px;
+        padding: 1px 7px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .cover {
+        text-align: center;
+        padding: 120px 0 0;
+        page-break-after: always;
+      }
+      .cover h1 {
+        font-size: 40px;
+        background: linear-gradient(90deg, var(--brand), var(--brand2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .cover .sub { color: var(--muted); font-size: 15px; margin-top: 8px; }
+      .cover .meta { margin-top: 40px; color: var(--muted); font-size: 12px; }
+      .callout {
+        background: #eef2ff;
+        border-left: 4px solid var(--brand);
+        padding: 8px 12px;
+        border-radius: 6px;
+        margin: 10px 0;
+        page-break-inside: avoid;
+      }
+      ul, ol { margin: 6px 0; padding-left: 22px; }
+      li { margin: 3px 0; }
+      .small { font-size: 11px; }
+      @page { margin: 16mm 14mm; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <!-- COVER -->
+      <div class="cover">
+        <h1>Trivia Backend</h1>
+        <div class="sub">A multiplayer quiz server in Go — how it works</div>
+        <div class="sub muted">WebSockets · Redis · goroutines · Echo</div>
+        <div class="meta">
+          A learning reference · Go 1.25 · single-instance architecture
+        </div>
+      </div>
+
+      <!-- 1 -->
+      <h2>1. What this is</h2>
+      <p>
+        A backend for a real-time multiplayer trivia game. Players create or join a room by code,
+        the host starts, and everyone answers 10 timed questions together; scores and a live
+        leaderboard update in real time. It was built to learn two things deeply:
+        <b>WebSockets</b> (real-time server push) and <b>Redis</b> (fast shared state).
+      </p>
+      <h3>Tech stack</h3>
+      <ul>
+        <li><b>Go</b> — the server language; goroutines + channels drive the real-time engine.</li>
+        <li><b>Echo</b> — HTTP framework for the REST endpoints.</li>
+        <li><b>gorilla/websocket</b> — the WebSocket connections.</li>
+        <li><b>Redis</b> (go-redis) — leaderboard (sorted set), presence (TTL keys), sessions.</li>
+      </ul>
+
+      <!-- 2 -->
+      <h2>2. The big picture: two channels, two jobs</h2>
+      <p>The whole design flows from separating two kinds of communication:</p>
+      <pre>Browser  --REST (HTTP)-->   one-shot requests: list topics, create room, join, rejoin
+         --WebSocket---->   the live game: lobby, questions, answers, reveals, leaderboards</pre>
+      <p>
+        <b>REST</b> = the client asks, the server answers, done — perfect for "create a room".
+        <b>WebSocket</b> = a persistent, two-way pipe where <b>the server can push without being
+        asked</b>. That push ability is the entire reason a trivia game needs WebSockets: a new
+        question appears on everyone's screen at once, with no polling.
+      </p>
+      <div class="callout">
+        <b>Mental model correction:</b> REST isn't "one-way" — the server does reply. The real
+        distinction is <b>who can start a message</b>. With HTTP only the client can initiate; the
+        server can only respond. WebSocket removes that limit, so the thing you gain is
+        <b>server-initiated push</b>.
+      </div>
+      <p>
+        The handshake connects the two: you <code>POST /rooms</code> (REST) &rarr; get back a
+        <code>playerId</code> + secret <code>token</code> &rarr; open
+        <code>/ws?code=&amp;playerId=&amp;token=</code> (WebSocket). <b>REST hands out identity;
+        the socket carries the game.</b>
+      </p>
+
+      <!-- 3 -->
+      <h2>3. WebSocket lifecycle &amp; the two-pump pattern</h2>
+      <p>
+        A WebSocket begins as a normal HTTP GET with an "upgrade" header. The server calls
+        <code>upgrader.Upgrade(...)</code> and the TCP connection stops speaking HTTP and becomes a
+        full-duplex message pipe that stays open for the whole game.
+      </p>
+      <p>Each connection gets <b>two goroutines</b> and a buffered channel:</p>
+      <pre>          +---------------- one WebSocket connection ----------------+
+browser --|--> readPump  (goroutine 1): loops reading messages ------|--> room.handleMessage
+browser <-|-- writePump  (goroutine 2): loops writing messages <-----|--- send channel (buffered)
+          +-----------------------------------------------------------+</pre>
+      <div class="callout">
+        <b>Why two goroutines + a channel?</b> A gorilla connection is <b>not safe for concurrent
+        writes</b> — two goroutines writing at once would interleave bytes and corrupt the stream.
+        So every outgoing message goes through one <code>send</code> channel, drained by a single
+        <code>writePump</code>. Writes happen one at a time, guaranteed.
+      </div>
+      <p>
+        Two more production details: a periodic <b>ping/pong</b> keepalive detects silently-dead
+        connections (a slept laptop), and a <b>single exit path</b> — whatever kills the connection
+        (closed tab, lost wifi, protocol error), <code>readPump</code>'s loop ends and its deferred
+        cleanup runs <code>room.detach()</code>. Every disconnect funnels through one place.
+      </p>
+
+      <!-- 4 -->
+      <h2>4. The backbone: Hub &rarr; Room &rarr; Client</h2>
+      <pre>Hub  (one per server)            internal/game/hub.go
+ |   map[roomCode] -> *Room
+ |
+ +-- Room  (one per game)         internal/game/room.go + engine.go
+ |    |   map[playerID] -> *Player
+ |    |   + a run() goroutine that owns the game clock
+ |    |
+ |    +-- Player  (has a *Client when connected)
+ |         +-- Client            internal/game/client.go  (one WebSocket + its pumps)</pre>
+      <ul>
+        <li><b>Hub</b> — the front desk: creates rooms (unique code), finds them, removes them.
+          Holds the question bank and the Redis store, injecting them into each new room.</li>
+        <li><b>Room</b> — one lobby/game: owns players, scores, the current question, the state machine.</li>
+        <li><b>Player</b> — exists from the moment they POST to join (that's when they get their ID +
+          token); the <code>Client</code> attaches later when the socket opens. A player can exist
+          without being connected (that's the grace period).</li>
+        <li><b>Client</b> — one live socket.</li>
+      </ul>
+
+      <!-- 5 -->
+      <h2>5. The concurrency model</h2>
+      <p>
+        Many goroutines touch a room at once (each connection's read pump, the game engine, REST
+        handlers). Four rules keep it safe:
+      </p>
+      <ol>
+        <li><b>One mutex per Room</b> (<code>r.mu</code>) guards all mutable state — players, scores,
+          current question, closed flag.</li>
+        <li><b>The "Locked" convention:</b> any method ending in <code>Locked</code> assumes the
+          caller already holds the lock; everything else acquires it. Visible at every call site.</li>
+        <li><b>Never do slow I/O under the lock.</b> Redis calls and client sends happen after
+          releasing the lock or in a goroutine. Sending to a client is <b>non-blocking</b>
+          (<code>trySend</code>): if one browser is slow, we drop <i>its</i> message rather than
+          freeze the room.</li>
+        <li><b>Consistent lock ordering</b> (hub-before-room) avoids deadlocks — e.g.
+          <code>detach</code> releases the room lock before calling <code>hub.remove</code>.</li>
+      </ol>
+
+      <!-- 6 -->
+      <h2>6. The game engine: one goroutine owns the clock</h2>
+      <p>
+        When the host sends <code>start_game</code>, the engine launches <code>go r.runGame()</code>.
+        That single goroutine walks the entire game:
+      </p>
+      <pre>runGame():
+  for each of 10 questions:
+     runQuestion(i)          # push question, collect answers, score, reveal
+     sleep(RevealPause)      # let players read the reveal
+     if i == 4:  broadcast halfway leaderboard
+  finishGame()               # final leaderboard, then close the room</pre>
+      <p>The elegant heart is the <b>select over two channels</b> inside <code>runQuestion</code>:</p>
+      <pre>timer := time.NewTimer(QuestionDuration)
+select {
+case &lt;-timer.C:        // 15 seconds elapsed
+case &lt;-round.allIn:    // everyone answered early
+}</pre>
+      <p>
+        "Advance when the timer fires OR everyone has answered, whichever comes first" becomes three
+        lines. Answers arrive on other goroutines (each player's read pump), which record the answer
+        under the lock and signal <code>allIn</code> when the count reaches everyone.
+      </p>
+      <h3>Scoring</h3>
+      <p>
+        A correct answer earns <code>500 base + up to 500 speed bonus</code>, where the bonus decays
+        linearly from question-start to the deadline. The server records <i>when it received</i> each
+        answer, so faster = more points.
+      </p>
+      <h3>The room is a state machine</h3>
+      <pre>lobby ---start---> in_progress ---last question---> finished ---> closed
+                        (host leaves in any state -> closed)</pre>
+
+      <!-- 7 -->
+      <h2>7. Server-authoritative design (no cheating)</h2>
+      <ul>
+        <li><b>The correct answer is never sent with the question.</b> The question payload has no
+          <code>correctIndex</code> — the client literally cannot know the answer until the reveal.</li>
+        <li><b>The deadline is an absolute timestamp</b> (<code>deadlineUnixMs</code>), not "you have
+          15 seconds". Every client counts down to the same instant, so network lag doesn't punish
+          anyone, and the <b>server</b> decides when the window closes. Late answers are rejected.</li>
+      </ul>
+
+      <!-- 8 -->
+      <h2>8. Redis: what lives there and why</h2>
+      <p>
+        Redis owns three things, behind a <code>game.Store</code> interface so the game logic never
+        imports the Redis library. The in-memory score and the Redis score coexist on purpose: the
+        in-memory total answers "what's my new score?" instantly for the reveal (no network call
+        under the lock), while Redis owns the <b>ranked</b> leaderboard for the standings screens.
+      </p>
+      <table>
+        <tr><th>Data</th><th>Redis type</th><th>Commands</th><th>Why</th></tr>
+        <tr>
+          <td>Leaderboard</td>
+          <td>Sorted set <code>lb:&lt;code&gt;</code></td>
+          <td><code>ZINCRBY</code> / <code>ZREVRANGE WITHSCORES</code></td>
+          <td>A sorted set keeps members ordered by score for you — add points, read the ranking
+            back already sorted. Never sort in Go. <code>ZINCRBY</code> is atomic.</td>
+        </tr>
+        <tr>
+          <td>Presence</td>
+          <td>String key + TTL <code>presence:&lt;code&gt;:&lt;id&gt;</code></td>
+          <td><code>SET … EX 30</code> / <code>DEL</code></td>
+          <td>A key that auto-expires. Refreshed every 15s while connected; vanishes on its own if a
+            connection dies.</td>
+        </tr>
+        <tr>
+          <td>Sessions</td>
+          <td>Hash + TTL <code>session:&lt;token&gt;</code></td>
+          <td><code>HSET</code> + <code>EXPIRE 1h</code> / <code>HGETALL</code></td>
+          <td>Maps a token back to (room, player) so a refreshed browser can recover its identity
+            via <code>POST /rejoin</code>.</td>
+        </tr>
+      </table>
+
+      <!-- 9 -->
+      <h2>9. The grace period &amp; rejoin</h2>
+      <p>
+        A dropped connection doesn't instantly remove anyone. <code>detach</code> marks the player
+        disconnected, tells the room, and arms an <b>8-second timer</b>:
+      </p>
+      <pre>disconnect --> mark offline, broadcast "X disconnected", start 8s timer
+                   |
+        reconnect in time            timer fires
+        (Attach cancels timer)       (graceExpired)
+             |                            |
+        restored, nothing lost      host?  -> close room
+                                     else?  -> remove player</pre>
+      <div class="callout">
+        <b>The subtle bug it solves — stale timers.</b> When someone reconnects, the old timer may be
+        about to fire. Each player has a <code>discSeq</code> counter bumped on every
+        disconnect/reconnect; the timer callback checks "is my sequence still current?" and does
+        nothing if stale.
+      </div>
+      <p>
+        Rejoin works at two levels: the player survives in memory during grace (so reconnecting the
+        socket just works — and a mid-question rejoin resends the live question with the same
+        deadline), and if the browser lost everything but the token, <code>POST /rejoin</code>
+        recovers identity from the Redis session.
+      </p>
+
+      <!-- 10 -->
+      <h2>10. Message protocol reference</h2>
+      <p class="small muted">Every WebSocket message is <code>{ "type": "...", "payload": {...} }</code>.</p>
+      <h3>Server &rarr; client</h3>
+      <table>
+        <tr><th>Type</th><th>When</th><th>Key payload fields</th></tr>
+        <tr><td><code>lobby_update</code></td><td>roster changes</td><td>roomCode, hostId, players[]{id,name,isHost,connected}</td></tr>
+        <tr><td><code>game_started</code></td><td>host starts</td><td>totalQuestions</td></tr>
+        <tr><td><code>question</code></td><td>each question opens</td><td>index, number, total, text, options[], deadlineUnixMs</td></tr>
+        <tr><td><code>answer_ack</code></td><td>after you answer</td><td>questionIndex, accepted, reason?</td></tr>
+        <tr><td><code>reveal</code></td><td>question closes</td><td>correctIndex, results[]{playerId,correct,pointsEarned,totalScore}</td></tr>
+        <tr><td><code>leaderboard</code></td><td>halfway (Q5)</td><td>halfway, entries[]{rank,player,score}</td></tr>
+        <tr><td><code>game_over</code></td><td>after Q10</td><td>entries[] (final standings)</td></tr>
+        <tr><td><code>room_closed</code></td><td>room ends</td><td>reason</td></tr>
+        <tr><td><code>error</code></td><td>invalid action</td><td>message</td></tr>
+      </table>
+      <h3>Client &rarr; server</h3>
+      <table>
+        <tr><th>Type</th><th>Meaning</th><th>Payload</th></tr>
+        <tr><td><code>start_game</code></td><td>host begins the game</td><td>—</td></tr>
+        <tr><td><code>submit_answer</code></td><td>pick an option</td><td>questionIndex, optionIndex</td></tr>
+        <tr><td><code>leave</code></td><td>leave the room</td><td>—</td></tr>
+      </table>
+      <h3>REST endpoints</h3>
+      <table>
+        <tr><th>Endpoint</th><th>Body</th><th>Returns</th></tr>
+        <tr><td><code>GET /topics</code></td><td>—</td><td>[{id,name}]</td></tr>
+        <tr><td><code>POST /rooms</code></td><td>{name, topic}</td><td>{roomCode, playerId, token, isHost}</td></tr>
+        <tr><td><code>POST /rooms/:code/join</code></td><td>{name}</td><td>{roomCode, topic, playerId, token}</td></tr>
+        <tr><td><code>POST /rejoin</code></td><td>{token}</td><td>identity (recover after refresh)</td></tr>
+        <tr><td><code>GET /ws</code></td><td>?code&amp;playerId&amp;token</td><td>WebSocket upgrade</td></tr>
+      </table>
+
+      <!-- 11 -->
+      <h2>11. File map</h2>
+      <table>
+        <tr><th>File</th><th>Role</th></tr>
+        <tr><td><code>main.go</code></td><td>wire everything: load questions, connect Redis, CORS, start Echo</td></tr>
+        <tr><td><code>internal/protocol/message.go</code></td><td>the {type, payload} message vocabulary</td></tr>
+        <tr><td><code>internal/game/hub.go</code></td><td>rooms registry: create/join/rejoin</td></tr>
+        <tr><td><code>internal/game/room.go</code></td><td>one room: players, attach/detach, grace period, broadcast</td></tr>
+        <tr><td><code>internal/game/engine.go</code></td><td>the game loop: select-over-timer, scoring, leaderboards</td></tr>
+        <tr><td><code>internal/game/client.go</code></td><td>one WebSocket: read pump + write pump</td></tr>
+        <tr><td><code>internal/game/question.go</code></td><td>load embedded JSON banks, shuffle</td></tr>
+        <tr><td><code>internal/game/store.go</code></td><td>the Store interface (no Redis import here)</td></tr>
+        <tr><td><code>internal/store/redis.go</code></td><td>the only file that imports the Redis library</td></tr>
+        <tr><td><code>internal/api/rest.go</code></td><td>Echo handlers: /topics, /rooms, /join, /rejoin</td></tr>
+        <tr><td><code>internal/api/ws.go</code></td><td>the /ws upgrade</td></tr>
+        <tr><td><code>data/questions/*.json</code></td><td>embedded question banks</td></tr>
+      </table>
+
+      <!-- 12 -->
+      <h2>12. Running &amp; deploying</h2>
+      <h3>Local</h3>
+      <pre>docker compose up -d redis     # or: redis-server
+go run .                        # backend on :8080
+# fast demo game:
+QUESTION_SECONDS=8 REVEAL_MS=1500 GRACE_SECONDS=5 go run .</pre>
+      <h3>Environment variables</h3>
+      <table>
+        <tr><th>Var</th><th>Purpose</th><th>Default</th></tr>
+        <tr><td><code>PORT</code></td><td>listen port (hosts set this)</td><td>8080</td></tr>
+        <tr><td><code>REDIS_URL</code></td><td>full Redis URL (managed hosts)</td><td>—</td></tr>
+        <tr><td><code>REDIS_ADDR</code></td><td>host:port (local)</td><td>localhost:6379</td></tr>
+        <tr><td><code>CORS_ORIGINS</code></td><td>allowed frontend origins (comma-sep)</td><td>*</td></tr>
+        <tr><td><code>QUESTION_SECONDS</code> / <code>REVEAL_MS</code> / <code>GRACE_SECONDS</code></td><td>timing overrides (demos/tests)</td><td>15 / 3000 / 8</td></tr>
+      </table>
+      <h3>Deploy (Render)</h3>
+      <p>
+        The server needs a long-lived process, so serverless hosts (Vercel/Netlify) can't host it —
+        those are for the frontend. Render's free tier runs a container that holds WebSocket
+        connections and offers a free Key Value (Redis). A <code>Dockerfile</code> and
+        <code>render.yaml</code> Blueprint are included; the Blueprint creates the web service +
+        Redis and wires <code>REDIS_URL</code> automatically. Set <code>CORS_ORIGINS</code> to the
+        frontend URL. (Free services sleep after 15 min idle and cold-start in ~30–60s.)
+      </p>
+
+      <p class="small muted" style="margin-top: 30px; text-align:center;">
+        Generated from the trivia-backend source · a single-instance design; RabbitMQ multi-instance
+        fan-out is the optional next step.
+      </p>
+    </div>
+  </body>
+</html>
