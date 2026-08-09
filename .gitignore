@@ -1,0 +1,14 @@
+# Compiled binary produced by `go build` (named after the module: trivia-backend)
+/trivia-backend
+
+# Go's test/coverage output
+*.out
+
+# Local environment overrides (never commit secrets)
+.env
+.env.local
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/

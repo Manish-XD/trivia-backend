@@ -1,0 +1,52 @@
+# docker-compose.yml
+#
+# This file describes the *infrastructure* our backend depends on — the
+# services we run alongside our Go program during local development.
+#
+# For now that is just Redis. We start it with:
+#
+#     docker compose up -d          # -d = detached (runs in the background)
+#
+# ...and stop it with:
+#
+#     docker compose down
+#
+# Our Go server itself is NOT in here yet — during development we run it
+# directly on our machine with `go run .` so we get fast rebuilds and logs.
+# (We could add the Go app as a service later for a one-command startup.)
+
+services:
+  # ---------------------------------------------------------------------------
+  # Redis — our fast, in-memory data store.
+  # We will use it (starting in Step 4) for the leaderboard (a "sorted set"),
+  # player presence (keys that auto-expire via TTL), and session tokens.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine # small, official Redis image
+    container_name: trivia-redis
+    ports:
+      # host:container — expose Redis on localhost:6379 so our Go program
+      # (running outside Docker) can connect to it.
+      - "6379:6379"
+    # Persist data to a named volume so it survives `docker compose down`.
+    # (Not strictly needed for a game, but handy while learning.)
+    volumes:
+      - redis-data:/data
+
+  # ---------------------------------------------------------------------------
+  # RabbitMQ — the message broker for the OPTIONAL multi-instance capstone
+  # (Step 6). It is commented out for now because a single server instance
+  # doesn't need it: Go goroutines/channels handle in-process broadcast.
+  # Uncomment when you reach Step 6 to run two server instances that stay
+  # in sync. The `management` image gives you an admin UI at localhost:15672.
+  # ---------------------------------------------------------------------------
+  # rabbitmq:
+  #   image: rabbitmq:3-management-alpine
+  #   container_name: trivia-rabbitmq
+  #   ports:
+  #     - "5672:5672"    # AMQP protocol port (our Go app connects here)
+  #     - "15672:15672"  # management web UI (open http://localhost:15672 — guest/guest)
+
+# Named volumes are managed by Docker; this declares the one used above.
+volumes:
+  redis-data:

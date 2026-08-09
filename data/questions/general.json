@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gen-1",
+    "text": "What is the capital city of Japan?",
+    "options": ["Seoul", "Beijing", "Tokyo", "Bangkok"],
+    "correctIndex": 2
+  },
+  {
+    "id": "gen-2",
+    "text": "How many continents are there on Earth?",
+    "options": ["5", "6", "7", "8"],
+    "correctIndex": 2
+  },
+  {
+    "id": "gen-3",
+    "text": "What is the chemical symbol for gold?",
+    "options": ["Go", "Gd", "Au", "Ag"],
+    "correctIndex": 2
+  },
+  {
+    "id": "gen-4",
+    "text": "Which planet is known as the Red Planet?",
+    "options": ["Venus", "Mars", "Jupiter", "Saturn"],
+    "correctIndex": 1
+  },
+  {
+    "id": "gen-5",
+    "text": "Who painted the Mona Lisa?",
+    "options": ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Claude Monet"],
+    "correctIndex": 2
+  },
+  {
+    "id": "gen-6",
+    "text": "What is the largest ocean on Earth?",
+    "options": ["Atlantic", "Indian", "Arctic", "Pacific"],
+    "correctIndex": 3
+  },
+  {
+    "id": "gen-7",
+    "text": "How many sides does a hexagon have?",
+    "options": ["5", "6", "7", "8"],
+    "correctIndex": 1
+  },
+  {
+    "id": "gen-8",
+    "text": "What gas do plants primarily absorb from the atmosphere?",
+    "options": ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+    "correctIndex": 2
+  },
+  {
+    "id": "gen-9",
+    "text": "In which country would you find the Eiffel Tower?",
+    "options": ["Italy", "France", "Spain", "Belgium"],
+    "correctIndex": 1
+  },
+  {
+    "id": "gen-10",
+    "text": "What is the smallest prime number?",
+    "options": ["0", "1", "2", "3"],
+    "correctIndex": 2
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mov-1",
+    "text": "Which movie features a character named Jack Dawson?",
+    "options": ["Titanic", "The Notebook", "Rose", "Iceberg"],
+    "correctIndex": 0
+  },
+  {
+    "id": "mov-2",
+    "text": "Who directed the 1994 film 'Pulp Fiction'?",
+    "options": ["Martin Scorsese", "Quentin Tarantino", "Steven Spielberg", "Ridley Scott"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mov-3",
+    "text": "In 'The Matrix', what color pill does Neo take?",
+    "options": ["Blue", "Green", "Red", "Yellow"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mov-4",
+    "text": "Which film won the Academy Award for Best Picture in 2020?",
+    "options": ["1917", "Joker", "Parasite", "Once Upon a Time in Hollywood"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mov-5",
+    "text": "What is the name of the fictional African nation in 'Black Panther'?",
+    "options": ["Zamunda", "Wakanda", "Genovia", "Sokovia"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mov-6",
+    "text": "Who played the character of Forrest Gump?",
+    "options": ["Tom Hanks", "Tom Cruise", "Kevin Costner", "Robin Williams"],
+    "correctIndex": 0
+  },
+  {
+    "id": "mov-7",
+    "text": "Which animated film features a clownfish searching for his son?",
+    "options": ["Shark Tale", "Finding Nemo", "The Little Mermaid", "Moana"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mov-8",
+    "text": "In 'Star Wars', who is Luke Skywalker's father?",
+    "options": ["Obi-Wan Kenobi", "Emperor Palpatine", "Darth Vader", "Han Solo"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mov-9",
+    "text": "Which movie is set on the planet Pandora?",
+    "options": ["Avatar", "Interstellar", "Prometheus", "Dune"],
+    "correctIndex": 0
+  },
+  {
+    "id": "mov-10",
+    "text": "Who directed 'Jurassic Park' (1993)?",
+    "options": ["James Cameron", "George Lucas", "Steven Spielberg", "Peter Jackson"],
+    "correctIndex": 2
+  }
+]

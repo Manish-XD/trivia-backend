@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mus-1",
+    "text": "Which band released the album 'Abbey Road'?",
+    "options": ["The Rolling Stones", "The Beatles", "Pink Floyd", "The Who"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mus-2",
+    "text": "Who is known as the 'King of Pop'?",
+    "options": ["Elvis Presley", "Prince", "Michael Jackson", "Freddie Mercury"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mus-3",
+    "text": "How many strings does a standard guitar have?",
+    "options": ["4", "5", "6", "7"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mus-4",
+    "text": "Which artist released the hit song 'Bad Guy' in 2019?",
+    "options": ["Billie Eilish", "Ariana Grande", "Dua Lipa", "Halsey"],
+    "correctIndex": 0
+  },
+  {
+    "id": "mus-5",
+    "text": "What instrument did jazz legend Louis Armstrong famously play?",
+    "options": ["Saxophone", "Piano", "Trumpet", "Clarinet"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mus-6",
+    "text": "Which band performed 'Bohemian Rhapsody'?",
+    "options": ["Queen", "Led Zeppelin", "The Eagles", "Aerosmith"],
+    "correctIndex": 0
+  },
+  {
+    "id": "mus-7",
+    "text": "Who wrote the classical piece 'Fur Elise'?",
+    "options": ["Mozart", "Beethoven", "Bach", "Chopin"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mus-8",
+    "text": "Which country did the band ABBA come from?",
+    "options": ["Norway", "Germany", "Sweden", "Denmark"],
+    "correctIndex": 2
+  },
+  {
+    "id": "mus-9",
+    "text": "What is Taylor Swift's 2014 pop album called?",
+    "options": ["Red", "1989", "Fearless", "Lover"],
+    "correctIndex": 1
+  },
+  {
+    "id": "mus-10",
+    "text": "Which rapper released the album 'good kid, m.A.A.d city'?",
+    "options": ["Drake", "J. Cole", "Kendrick Lamar", "Kanye West"],
+    "correctIndex": 2
+  }
+]
